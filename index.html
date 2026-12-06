@@ -1,0 +1,1294 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wordle Game</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: Arial, sans-serif;
+    color: white;
+    text-align: center;
+    background:
+        radial-gradient(ellipse at 15% 15%, #174747, transparent 40%),
+        radial-gradient(ellipse at 85% 85%, #263d45, transparent 40%),
+        #101b20;
+}
+
+header {
+    padding: 20px 10px;
+    border-bottom: 1px solid #385354;
+}
+
+header h1 {
+    margin: 0;
+    letter-spacing: 5px;
+    color: #e8f5ed;
+}
+
+.subtitle {
+    color: #a9c2b8;
+    font-size: 13px;
+    margin-top: 8px;
+}
+
+.page {
+    display: none;
+    max-width: 520px;
+    margin: auto;
+    padding: 25px 15px;
+}
+
+.page.active { display: block; }
+
+h2 { color: #d9f1e5; }
+
+p {
+    line-height: 1.6;
+    color: #c5d6d0;
+}
+
+button {
+    border: none;
+    border-radius: 8px;
+    padding: 13px 16px;
+    margin: 6px;
+    background: #397e69;
+    color: white;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover { background: #4b9c80; }
+
+button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.secondary { background: #40535b; }
+.gold { background: #987b36; }
+.red { background: #914b4b; }
+
+.card {
+    background: rgba(255,255,255,.06);
+    border: 1px solid #45605c;
+    padding: 18px;
+    border-radius: 12px;
+    margin: 18px 0;
+}
+
+.footer {
+    color: #829b94;
+    font-size: 12px;
+    margin-top: 35px;
+}
+
+.game-info {
+    display: flex;
+    justify-content: space-around;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 15px 0;
+    color: #d6e8df;
+    font-size: 14px;
+}
+
+#board {
+    display: grid;
+    gap: 7px;
+    width: min(100%,310px);
+    margin: 20px auto;
+}
+
+.row {
+    display: grid;
+    grid-template-columns: repeat(5,1fr);
+    gap: 7px;
+}
+
+.tile {
+    height: 53px;
+    border: 2px solid #536568;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 23px;
+    font-weight: bold;
+    border-radius: 5px;
+    background: #17282d;
+}
+
+.tile.filled { border-color: #a9c9ba; }
+.tile.green { background: #39845b; border-color: #39845b; }
+.tile.yellow { background: #b99a38; border-color: #b99a38; }
+.tile.grey { background: #48555b; border-color: #48555b; }
+
+#keyboard {
+    max-width: 440px;
+    margin: 15px auto;
+}
+
+.key-row {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    margin: 6px 0;
+}
+
+.key {
+    flex: 1;
+    max-width: 39px;
+    height: 46px;
+    padding: 0;
+    margin: 0;
+    border-radius: 5px;
+    background: #68787b;
+    font-size: 14px;
+}
+
+.key.wide {
+    max-width: 65px;
+    font-size: 11px;
+}
+
+.key.green { background: #39845b; }
+.key.yellow { background: #b99a38; }
+.key.grey { background: #354247; }
+
+#message {
+    min-height: 28px;
+    color: #f3d77a;
+    font-weight: bold;
+    margin: 12px 0;
+}
+
+#hintText {
+    color: #e8cf7d;
+    min-height: 25px;
+}
+
+.hidden { display: none !important; }
+
+.stat-grid {
+    display: grid;
+    grid-template-columns: repeat(2,1fr);
+    gap: 12px;
+}
+
+.stat {
+    background: #20363a;
+    padding: 17px 8px;
+    border-radius: 9px;
+}
+
+.stat strong {
+    display: block;
+    font-size: 27px;
+    color: #d9e9a8;
+}
+
+.stat span {
+    font-size: 12px;
+    color: #b8c9c4;
+}
+
+#celebration {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 10;
+}
+
+.confetti {
+    position: absolute;
+    top: -15px;
+    width: 9px;
+    height: 14px;
+    background: #e8cf7d;
+    animation: fall 2.5s linear forwards;
+}
+
+@keyframes fall {
+    to { transform: translateY(110vh) rotate(800deg); }
+}
+
+@media(max-width:360px) {
+    .tile { height: 45px; font-size: 20px; }
+    .key { height: 40px; font-size: 12px; }
+    button { padding: 12px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>WORDLE</h1>
+    <div class="subtitle">GUESS THE WORD • TEST YOUR BRAIN</div>
+</header>
+
+<div id="celebration"></div>
+
+<section id="welcomePage" class="page active">
+    <h2>WELCOME TO WORDLE GAME!</h2>
+    <p>Challenge your brain, discover hidden words and test your vocabulary.</p>
+
+    <div class="card">
+        <h2>🎮 Ready to Play?</h2>
+        <p>Guess the secret five-letter word in six attempts.</p>
+        <button onclick="startCampaign()">PLAY GAME</button>
+    </div>
+
+    <div class="card">
+        <h2>🌟 Daily Challenge</h2>
+        <p>Can you guess today's special word?</p>
+        <button class="gold" onclick="startDaily()">DAILY CHALLENGE</button>
+    </div>
+
+    <button class="secondary" onclick="showRules()">GAME RULES</button>
+    <button class="secondary" onclick="showStats()">MY STATISTICS</button>
+
+    <div class="footer">Created as a Java Mini Project</div>
+</section>
+
+<section id="rulesPage" class="page">
+    <h2>HOW TO PLAY</h2>
+
+    <div class="card">
+        <p>1. Guess a five-letter word.</p>
+        <p>2. You have six attempts.</p>
+        <p>3. Green means the letter is correct and in the correct position.</p>
+        <p>4. Yellow means the letter is in the word but in the wrong position.</p>
+        <p>5. Grey means the letter is not in the word.</p>
+        <p>6. Hint becomes available after five incorrect attempts.</p>
+        <p>7. You can skip a question using NEXT QUESTION.</p>
+        <p>8. Complete all six levels in Campaign Mode!</p>
+    </div>
+
+    <button onclick="startCampaign()">START PLAYING</button>
+    <button class="secondary" onclick="goHome()">BACK HOME</button>
+</section>
+
+<section id="gamePage" class="page">
+    <h2 id="gameTitle">LEVEL 1 / 6</h2>
+
+    <div class="game-info">
+        <span id="levelInfo">Level 1</span>
+        <span id="attemptInfo">Attempts: 0 / 6</span>
+        <span id="scoreInfo">Score: 0</span>
+    </div>
+
+    <div id="board"></div>
+    <div id="keyboard"></div>
+
+    <div id="message">Guess the five-letter word!</div>
+    <div id="hintText"></div>
+
+    <button class="gold" id="hintButton" onclick="useHint()">
+        🔒 HINT AVAILABLE ON 5TH ATTEMPT
+    </button>
+
+    <div id="resultButtons" class="hidden">
+        <button id="retryButton" onclick="retryLevel()">RETRY THIS LEVEL</button>
+        <button id="nextButton" onclick="nextLevel()">NEXT QUESTION →</button>
+        <button id="shareButton" class="gold" onclick="shareScore()">SHARE MY SCORE</button>
+        <button id="playAgainButton" class="secondary" onclick="playAgain()">PLAY AGAIN</button>
+    </div>
+
+    <div id="navigationButtons">
+        <button class="secondary" id="skipButton" onclick="nextLevel()">NEXT QUESTION →</button>
+    </div>
+
+    <button class="secondary" onclick="showStats()">VIEW STATISTICS</button>
+    <button class="secondary" onclick="goHome()">HOME</button>
+</section>
+
+<section id="statsPage" class="page">
+    <h2>🏆 PLAYER STATISTICS</h2>
+    <p>Your gaming performance</p>
+
+    <div class="stat-grid">
+        <div class="stat"><strong id="statPlayed">0</strong><span>WORDS PLAYED</span></div>
+        <div class="stat"><strong id="statWon">0</strong><span>WORDS WON</span></div>
+        <div class="stat"><strong id="statLost">0</strong><span>WORDS LOST / SKIPPED</span></div>
+        <div class="stat"><strong id="statPercent">0%</strong><span>WIN PERCENTAGE</span></div>
+        <div class="stat"><strong id="statStreak">0</strong><span>CURRENT STREAK</span></div>
+        <div class="stat"><strong id="statBest">0</strong><span>BEST STREAK</span></div>
+    </div>
+
+    <div class="card">
+        <h3>Keep Playing!</h3>
+        <p>Every word makes you a better player.</p>
+    </div>
+
+    <button onclick="startCampaign()">PLAY GAME</button>
+    <button class="gold" onclick="startDaily()">DAILY CHALLENGE</button>
+    <button class="secondary" onclick="goHome()">BACK HOME</button>
+</section>
+
+<section id="finishPage" class="page">
+    <h2>🏆 CAMPAIGN COMPLETED!</h2>
+
+    <div class="card">
+        <h2>🎉 Congratulations!</h2>
+        <p>You have reached the end of all six levels.</p>
+        <h2 id="finalScore">Your Score: 0</h2>
+        <p id="finalMessage">Great effort!</p>
+    </div>
+
+    <button onclick="startCampaign()">PLAY AGAIN</button>
+    <button class="gold" onclick="shareScore()">SHARE SCORE</button>
+    <button class="secondary" onclick="showStats()">MY STATISTICS</button>
+    <button class="secondary" onclick="goHome()">HOME</button>
+</section>
+
+<script>
+
+// ======================================
+// WORDLE GAME - 1000 RANDOM WORD SYSTEM
+// ======================================
+
+// WORD BANK
+
+const WORD_LIST_URL =
+"https://raw.githubusercontent.com/dfm/wordle/main/src/words.txt";
+
+const BANK_KEY = "wordle1000Bank";
+const USED_KEY = "wordleUsedWords";
+const SESSION_KEY = "wordleCampaignSession";
+
+const fallbackWords = [
+"APPLE","GRAPE","MANGO","PEACH","LEMON","BERRY","GUAVA",
+"BREAD","CHAIR","TABLE","PLANT","WATER","HOUSE","LIGHT",
+"SMILE","HAPPY","DREAM","HEART","MUSIC","DANCE","TIGER",
+"HORSE","ZEBRA","SNAKE","BRAIN","CLOUD","STORM","EARTH",
+"SPACE","NIGHT","SHINE","FLAME","STONE","RIVER","OCEAN",
+"BEACH","WORLD","GREEN","BLACK","WHITE","BROWN","SWEET",
+"JUICE","HONEY","SUGAR","SALAD","PIZZA","PASTA","CHIPS",
+"CAKES","CREAM","MOUSE","PHONE","RADIO","CLOCK","WATCH",
+"MONEY","PRICE","STORE","TRADE","TRAIN","PLANE","TRUCK",
+"CYCLE","ROADS","DRIVE","START","QUICK","BRAVE","SMART",
+"QUIET","POWER","MAGIC","FAITH","TRUST","LEARN","TEACH",
+"WRITE","READS","STUDY","CLASS","BOOKS","PAPER","NOTES",
+"SNEHA","SMITA","SHARE","CARRY","BUILD","SOLVE","GUESS",
+"WORDS","LEVEL","GAMES","BAGEL","BACON","BASIL","BANJO",
+"BATHE","BLADE","BLINK","BLOOM","BLUES","BLUSH","BOOTH",
+"BOXER","BRICK","BRIDE","BRUSH","CABLE","CABIN","CAMEL",
+"CANDY","CARGO","CATCH","CAUSE","CHAIN","CHARM","CHEAP",
+"CHECK","CHEST","CHIEF","CHILD","CIVIL","CLAIM","CLEAN",
+"CLEAR","CLIMB","COACH","COAST","COLOR","COMET","CORAL",
+"COUNT","COURT","COVER","CRANE","CRAZY","CREAM","CROSS",
+"CROWD","CROWN","CURVE","DAILY","DAIRY","Daisy","DEATH",
+"DEBUT","DECOR","DELAY","DEPTH","DIRTY","DOUBT","DOZEN",
+"DRAWN","DRESS","DRINK","EAGER","EAGLE","EARLY","ELDER",
+"EMPTY","ENJOY","ENTRY","EQUAL","ERROR","EVENT","EVERY",
+"EXACT","EXIST","EXTRA","FAINT","FAIRY","FALSE","FANCY",
+"FAVOR","FEAST","FENCE","FIELD","FIFTH","FIFTY","FIGHT",
+"FINAL","FIRST","FIXED","FLAIR","FLASH","FLEET","FLOOR",
+"FLORA","FOCUS","FORCE","FORTH","FORTY","FORUM","FOUND",
+"FRAME","FRESH","FRONT","FRUIT","FUNNY","GIANT","GIVEN",
+"GLASS","GLOBE","GLORY","GOING","GRACE","GRADE","GRAIN",
+"GRAND","GRANT","GRASS","GREAT","GROUP","GROWN","GUARD",
+"GUESS","GUEST","GUIDE","GUILT","HABIT","HAPPY","HARSH",
+"HEAVY","HELLO","HUMAN","IDEAL","IMAGE","INDEX","INNER",
+"INPUT","ISSUE","JAPAN","JEWEL","JOINT","JUDGE","JUICE",
+"KNIFE","KNOWN","LABEL","LARGE","LASER","LATER","LAUGH",
+"LEARN","LEAST","LEAVE","LEGAL","LEVEL","LIMIT","LOCAL",
+"LOGIC","LUCKY","LUNCH","MAGIC","MAJOR","MAKER","MARCH",
+"MATCH","MAYBE","MEANT","MEDIA","METAL","MIGHT","MINOR",
+"MODEL","MONEY","MONTH","MOTOR","MOUNT","MOUTH","MOVIE",
+"MULTI","NEVER","NEWER","NIGHT","NOBLE","NOISE","NORTH",
+"NOVEL","NURSE","OFFER","OFTEN","ORDER","OTHER","OUGHT",
+"PAINT","PANEL","PAPER","PARTY","PASTA","PEACE","PHONE",
+"PHOTO","PIANO","PIECE","PILOT","PITCH","PLACE","PLAIN",
+"PLANE","PLANT","PLATE","POINT","POWER","PRESS","PRICE",
+"PRIDE","PRIME","PRINT","PRIZE","PROOF","PROUD","QUEEN",
+"QUICK","QUIET","RADIO","RAISE","RANGE","RAPID","REACH",
+"READY","RIGHT","RIVAL","ROBOT","ROUGH","ROUND","ROUTE",
+"ROYAL","RURAL","SAFER","SAINT","SALAD","SCALE","SCENE",
+"SCOPE","SCORE","SENSE","SERVE","SEVEN","SHAPE","SHARE",
+"SHARP","SHEEP","SHEET","SHELF","SHELL","SHIFT","SHIRT",
+"SHOCK","SHOOT","SHORT","SHOWN","SIGHT","SINCE","SKILL",
+"SKIRT","SLEEP","SLICE","SMALL","SMART","SMELL","SMILE",
+"SMOKE","SOLAR","SOLID","SOLVE","SORRY","SOUND","SOUTH",
+"SPACE","SPARE","SPEAK","SPEED","SPEND","SPENT","SPICE",
+"SPICY","SPLIT","SPOKE","SPORT","STAFF","STAGE","STAIR",
+"STAKE","STAMP","STAND","STARE","START","STATE","STEAM",
+"STEEL","STICK","STILL","STOCK","STONE","STORE","STORM",
+"STORY","STRIP","STUCK","STUDY","STYLE","SUGAR","SUPER",
+"SWEET","TABLE","TAKEN","TASTE","TEACH","TEARS","THANK",
+"THEME","THERE","THICK","THING","THINK","THIRD","THOSE",
+"THREE","THROW","TIGHT","TIRED","TITLE","TODAY","TOPIC",
+"TOTAL","TOUCH","TOUGH","TOWER","TRACK","TRADE","TRAIN",
+"TREAT","TREND","TRIAL","TRIBE","TRICK","TRIED","TRUST",
+"TRUTH","TWICE","UNCLE","UNDER","UNION","UNITE","UNITY",
+"UNTIL","UPPER","UPSET","URBAN","USAGE","USUAL","VALUE",
+"VIDEO","VISIT","VOICE","WASTE","WATCH","WATER","WHEEL",
+"WHERE","WHICH","WHILE","WHITE","WHOLE","WHOSE","WOMAN",
+"WOMEN","WORLD","WORRY","WORSE","WORST","WRITE","WRONG",
+"YOUNG","YOUTH","ZONES"
+];
+
+// GAME VARIABLES
+
+let mode = "campaign";
+let level = 0;
+let campaignWords = [];
+let wordBank = [];
+
+let answer = "";
+let hint = "";
+let guesses = [];
+let currentGuess = "";
+let attempts = 0;
+let score = 0;
+let gameOver = false;
+let hintUsed = false;
+let roundRecorded = false;
+let roundWon = false;
+
+let usedWords = [];
+
+function loadUsedWords() {
+    try {
+        usedWords =
+            JSON.parse(localStorage.getItem(USED_KEY)) || [];
+    } catch(e) {
+        usedWords = [];
+    }
+}
+
+function saveUsedWords() {
+    localStorage.setItem(
+        USED_KEY,
+        JSON.stringify(usedWords)
+    );
+}
+
+// RANDOM SHUFFLE
+
+function shuffleWords(array) {
+    const result = [...array];
+
+    for(let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+
+        [result[i], result[j]] =
+        [result[j], result[i]];
+    }
+
+    return result;
+}
+
+// LOAD 1000 WORDS
+
+async function loadWordBank() {
+
+    try {
+        const savedBank =
+            JSON.parse(localStorage.getItem(BANK_KEY));
+
+        if(Array.isArray(savedBank) &&
+           savedBank.length === 1000) {
+
+            wordBank = savedBank;
+            return;
+        }
+    } catch(e) {}
+
+    try {
+        const response = await fetch(WORD_LIST_URL);
+
+        if(!response.ok) {
+            throw new Error("Word list could not load");
+        }
+
+        const text = await response.text();
+
+        const allWords = [...new Set(
+            text.toUpperCase()
+                .split(/\s+/)
+                .map(w => w.trim())
+                .filter(w => /^[A-Z]{5}$/.test(w))
+        )];
+
+        if(allWords.length < 1000) {
+            throw new Error("Not enough words");
+        }
+
+        wordBank = shuffleWords(allWords).slice(0,1000);
+
+        localStorage.setItem(
+            BANK_KEY,
+            JSON.stringify(wordBank)
+        );
+
+    } catch(error) {
+
+        console.log("Using backup word bank:",error);
+
+        wordBank = [...new Set(fallbackWords)]
+            .filter(w => /^[A-Z]{5}$/.test(w));
+    }
+}
+
+// CREATE NEW SIX-WORD SESSION
+
+function createNewSession() {
+
+    const availableWords = wordBank.filter(
+        word => !usedWords.includes(word)
+    );
+
+    if(availableWords.length === 0) {
+        alert("You have completed all available words!");
+        return false;
+    }
+
+    campaignWords = shuffleWords(availableWords)
+        .slice(0,6)
+        .map(word => ({
+            word:word,
+            hint:"The hidden word starts with the letter " +
+                 word[0] + "."
+        }));
+
+    // Reserve these words so they cannot repeat
+    // even if the player closes the website.
+
+    campaignWords.forEach(item => {
+        if(!usedWords.includes(item.word)) {
+            usedWords.push(item.word);
+        }
+    });
+
+    saveUsedWords();
+
+    level = 0;
+    score = 0;
+
+    saveCampaignSession();
+
+    return true;
+}
+
+function saveCampaignSession() {
+    localStorage.setItem(
+        SESSION_KEY,
+        JSON.stringify({
+            words:campaignWords,
+            level:level
+        })
+    );
+}
+
+function resumeSession() {
+
+    try {
+        const saved =
+            JSON.parse(localStorage.getItem(SESSION_KEY));
+
+        if(saved &&
+           Array.isArray(saved.words) &&
+           saved.words.length > 0 &&
+           saved.level < saved.words.length) {
+
+            campaignWords = saved.words;
+            level = saved.level;
+            return true;
+        }
+    } catch(e) {}
+
+    return false;
+}
+
+// STATISTICS
+
+function loadStats() {
+    try {
+        return JSON.parse(localStorage.getItem("wordleStats")) ||
+        {played:0, won:0, lost:0, streak:0, best:0};
+    } catch(e) {
+        return {played:0, won:0, lost:0, streak:0, best:0};
+    }
+}
+
+let stats = loadStats();
+
+function saveStats() {
+    try {
+        localStorage.setItem(
+            "wordleStats",
+            JSON.stringify(stats)
+        );
+    } catch(e) {}
+}
+
+function recordResult(won) {
+    if(roundRecorded) return;
+
+    roundRecorded = true;
+    stats.played++;
+
+    if(won) {
+        stats.won++;
+        stats.streak++;
+        stats.best = Math.max(stats.best,stats.streak);
+    } else {
+        stats.lost++;
+        stats.streak = 0;
+    }
+
+    saveStats();
+    updateStats();
+}
+
+function updateStats() {
+    document.getElementById("statPlayed").textContent = stats.played;
+    document.getElementById("statWon").textContent = stats.won;
+    document.getElementById("statLost").textContent = stats.lost;
+
+    let percent = stats.played ?
+        Math.round((stats.won/stats.played)*100) : 0;
+
+    document.getElementById("statPercent").textContent =
+        percent + "%";
+
+    document.getElementById("statStreak").textContent = stats.streak;
+    document.getElementById("statBest").textContent = stats.best;
+}
+
+// PAGE NAVIGATION
+
+function showPage(id) {
+    document.querySelectorAll(".page").forEach(page => {
+        page.classList.remove("active");
+    });
+
+    document.getElementById(id).classList.add("active");
+}
+
+function showRules() {
+    showPage("rulesPage");
+}
+
+function showStats() {
+    updateStats();
+    showPage("statsPage");
+}
+
+function goHome() {
+    showPage("welcomePage");
+}
+
+// DAILY CHALLENGE - EXISTING WORDS
+
+const dailyWords = [
+    {word:"BREAD",hint:"A common food made from flour."},
+    {word:"CHAIR",hint:"Something you sit on."},
+    {word:"CLOUD",hint:"You see this in the sky."},
+    {word:"GRAPE",hint:"A small fruit that grows in bunches."},
+    {word:"MUSIC",hint:"You listen to this for enjoyment."},
+    {word:"WATER",hint:"You drink this every day."},
+    {word:"TRAIN",hint:"A vehicle that runs on railway tracks."},
+    {word:"LIGHT",hint:"It helps you see in the dark."},
+    {word:"SMILE",hint:"You show this when you are happy."},
+    {word:"BEACH",hint:"A sandy place beside the sea."},
+    {word:"TIGER",hint:"A wild animal with black stripes."},
+    {word:"PLANT",hint:"A living thing that grows in soil."},
+    {word:"MANGO",hint:"A sweet tropical fruit."},
+    {word:"SWEET",hint:"The opposite of sour."},
+    {word:"EARTH",hint:"The planet where we live."}
+];
+
+function getDateKey() {
+    const d = new Date();
+
+    return d.getFullYear() + "-" +
+        String(d.getMonth()+1).padStart(2,"0") + "-" +
+        String(d.getDate()).padStart(2,"0");
+}
+
+function getDailyWord() {
+    const start = new Date(2026,0,1);
+    const today = new Date();
+
+    today.setHours(0,0,0,0);
+
+    const days = Math.floor((today-start)/86400000);
+
+    const index = ((days % dailyWords.length)+dailyWords.length)
+        % dailyWords.length;
+
+    return dailyWords[index];
+}
+
+function startDaily() {
+    mode = "daily";
+
+    const today = getDateKey();
+
+    if(localStorage.getItem("wordleDailyDate") === today &&
+       localStorage.getItem("wordleDailyDone") === "yes") {
+
+        showPage("gamePage");
+
+        document.getElementById("gameTitle").textContent =
+            "DAILY CHALLENGE COMPLETED";
+
+        document.getElementById("levelInfo").textContent = "Daily Mode";
+        document.getElementById("board").innerHTML = "";
+        document.getElementById("keyboard").innerHTML = "";
+
+        document.getElementById("message").textContent =
+            localStorage.getItem("wordleDailyResult") ||
+            "You have completed today's challenge!";
+
+        document.getElementById("hintText").textContent =
+            "Come back tomorrow for a new word.";
+
+        document.getElementById("hintButton").classList.add("hidden");
+        document.getElementById("resultButtons").classList.add("hidden");
+        document.getElementById("navigationButtons").classList.add("hidden");
+
+        document.getElementById("attemptInfo").textContent = "Completed";
+        document.getElementById("scoreInfo").textContent = "Daily Mode";
+
+        return;
+    }
+
+    const daily = getDailyWord();
+
+    answer = daily.word;
+    hint = daily.hint;
+    level = 0;
+    score = 0;
+
+    startRound();
+}
+
+// START CAMPAIGN
+
+async function startCampaign() {
+
+    mode = "campaign";
+
+    showPage("gamePage");
+
+    document.getElementById("message").textContent =
+        "Loading your random words...";
+
+    await loadWordBank();
+
+    // Continue an unfinished session if one exists.
+    if(!resumeSession()) {
+
+        if(!createNewSession()) {
+            goHome();
+            return;
+        }
+    }
+
+    startRound();
+}
+
+// START ROUND
+
+function startRound() {
+
+    if(mode === "campaign") {
+
+        if(!campaignWords[level]) {
+            finishCampaign();
+            return;
+        }
+
+        answer = campaignWords[level].word;
+        hint = campaignWords[level].hint;
+    }
+
+    guesses = [];
+    currentGuess = "";
+    attempts = 0;
+    gameOver = false;
+    hintUsed = false;
+    roundRecorded = false;
+    roundWon = false;
+
+    showPage("gamePage");
+
+    document.getElementById("gameTitle").textContent =
+        mode === "daily" ? "🌟 DAILY CHALLENGE" :
+        "LEVEL " + (level+1) + " / " + campaignWords.length;
+
+    document.getElementById("levelInfo").textContent =
+        mode === "daily" ? "Daily Mode" : "Level " + (level+1);
+
+    document.getElementById("attemptInfo").textContent =
+        "Attempts: 0 / 6";
+
+    document.getElementById("scoreInfo").textContent =
+        "Score: " + score;
+
+    document.getElementById("message").textContent =
+        "Guess the five-letter word!";
+
+    document.getElementById("hintText").textContent = "";
+
+    const hintButton = document.getElementById("hintButton");
+
+    hintButton.classList.remove("hidden");
+    hintButton.disabled = true;
+    hintButton.textContent = "🔒 HINT AVAILABLE ON 5TH ATTEMPT";
+
+    document.getElementById("resultButtons").classList.add("hidden");
+    document.getElementById("retryButton").classList.remove("hidden");
+    document.getElementById("nextButton").classList.remove("hidden");
+    document.getElementById("playAgainButton").classList.remove("hidden");
+
+    document.getElementById("navigationButtons").classList.remove("hidden");
+
+    const skipButton = document.getElementById("skipButton");
+
+    skipButton.textContent =
+        mode === "daily" ? "HOME" : "NEXT QUESTION →";
+
+    skipButton.onclick =
+        mode === "daily" ? goHome : nextLevel;
+
+    document.getElementById("board").innerHTML = "";
+
+    for(let i=0;i<6;i++) {
+        const row = document.createElement("div");
+        row.className = "row";
+
+        for(let j=0;j<5;j++) {
+            const tile = document.createElement("div");
+            tile.className = "tile";
+            tile.id = "tile" + i + j;
+            row.appendChild(tile);
+        }
+
+        document.getElementById("board").appendChild(row);
+    }
+
+    createKeyboard();
+}
+
+// KEYBOARD
+
+function createKeyboard() {
+    const keyboard = document.getElementById("keyboard");
+    keyboard.innerHTML = "";
+
+    const rows = ["QWERTYUIOP","ASDFGHJKL","ZXCVBNM"];
+
+    rows.forEach(function(letters,index) {
+        const row = document.createElement("div");
+        row.className = "key-row";
+
+        letters.split("").forEach(function(letter) {
+            row.appendChild(createKey(letter,""));
+        });
+
+        if(index === 2) {
+            row.appendChild(createKey("⌫","wide"));
+            row.appendChild(createKey("ENTER","wide"));
+        }
+
+        keyboard.appendChild(row);
+    });
+}
+
+function createKey(letter,extra) {
+    const button = document.createElement("button");
+
+    button.className = "key " + extra;
+    button.textContent = letter;
+    button.id = "key" + letter;
+
+    button.onclick = function() {
+        if(letter === "ENTER") {
+            submitGuess();
+        } else if(letter === "⌫") {
+            deleteLetter();
+        } else {
+            addLetter(letter);
+        }
+    };
+
+    return button;
+}
+
+// PHYSICAL KEYBOARD
+
+document.addEventListener("keydown",function(e) {
+
+    if(!document.getElementById("gamePage")
+        .classList.contains("active")) return;
+
+    if(gameOver) return;
+
+    if(e.key === "Enter") {
+        submitGuess();
+    } else if(e.key === "Backspace") {
+        deleteLetter();
+    } else if(/^[a-zA-Z]$/.test(e.key)) {
+        addLetter(e.key.toUpperCase());
+    }
+});
+
+// INPUT
+
+function addLetter(letter) {
+    if(gameOver || currentGuess.length >= 5) return;
+
+    currentGuess += letter;
+    updateCurrentRow();
+}
+
+function deleteLetter() {
+    if(gameOver) return;
+
+    currentGuess = currentGuess.slice(0,-1);
+    updateCurrentRow();
+}
+
+function updateCurrentRow() {
+    for(let i=0;i<5;i++) {
+        const tile =
+            document.getElementById("tile"+attempts+i);
+
+        if(tile) {
+            tile.textContent = currentGuess[i] || "";
+            tile.classList.toggle("filled",!!currentGuess[i]);
+        }
+    }
+}
+
+// CHECK WORD
+
+function checkWord(guess) {
+    const result = Array(5).fill("grey");
+    const remaining = answer.split("");
+
+    for(let i=0;i<5;i++) {
+        if(guess[i] === answer[i]) {
+            result[i] = "green";
+            remaining[i] = null;
+        }
+    }
+
+    for(let i=0;i<5;i++) {
+        if(result[i] === "green") continue;
+
+        const index = remaining.indexOf(guess[i]);
+
+        if(index !== -1) {
+            result[i] = "yellow";
+            remaining[index] = null;
+        }
+    }
+
+    return result;
+}
+
+// SUBMIT WORD
+
+function submitGuess() {
+
+    if(gameOver) return;
+
+    if(currentGuess.length !== 5) {
+        document.getElementById("message").textContent =
+            "Please enter a five-letter word!";
+        return;
+    }
+
+    const guess = currentGuess;
+    const feedback = checkWord(guess);
+
+    guesses.push(guess);
+
+    for(let i=0;i<5;i++) {
+        const tile =
+            document.getElementById("tile"+attempts+i);
+
+        tile.textContent = guess[i];
+        tile.classList.add(feedback[i]);
+
+        updateKeyboard(guess[i],feedback[i]);
+    }
+
+    attempts++;
+
+    document.getElementById("attemptInfo").textContent =
+        "Attempts: " + attempts + " / 6";
+
+    currentGuess = "";
+
+    if(guess !== answer && attempts === 5 && !hintUsed) {
+
+        const hintButton =
+            document.getElementById("hintButton");
+
+        hintButton.disabled = false;
+        hintButton.textContent = "💡 GET HINT";
+
+        document.getElementById("message").textContent =
+            "Hint is now available! Click GET HINT.";
+    }
+
+    if(guess === answer) {
+
+        score += 10;
+
+        document.getElementById("scoreInfo").textContent =
+            "Score: " + score;
+
+        finishRound(true);
+    }
+    else if(attempts === 6) {
+        finishRound(false);
+    }
+    else if(attempts !== 5) {
+        document.getElementById("message").textContent =
+            "Good try! Guess again.";
+    }
+}
+
+// KEYBOARD COLOURS
+
+function updateKeyboard(letter,color) {
+
+    const key = document.getElementById("key"+letter);
+
+    if(!key) return;
+
+    const priority = {grey:1,yellow:2,green:3};
+
+    const current =
+        ["grey","yellow","green"].find(function(c) {
+            return key.classList.contains(c);
+        });
+
+    if(!current || priority[color] > priority[current]) {
+        key.classList.remove("grey","yellow","green");
+        key.classList.add(color);
+    }
+}
+
+// HINT
+
+function useHint() {
+
+    if(gameOver || hintUsed || attempts < 5) return;
+
+    hintUsed = true;
+
+    document.getElementById("hintText").textContent =
+        "💡 HINT: " + hint;
+
+    document.getElementById("hintButton").disabled = true;
+    document.getElementById("hintButton").textContent = "HINT USED";
+
+    document.getElementById("message").textContent =
+        "Use the hint and find the word!";
+}
+
+// FINISH ROUND
+
+function finishRound(won) {
+
+    gameOver = true;
+    roundWon = won;
+
+    recordResult(won);
+
+    document.getElementById("resultButtons")
+        .classList.remove("hidden");
+
+    document.getElementById("navigationButtons")
+        .classList.add("hidden");
+
+    document.getElementById("hintButton").disabled = true;
+
+    if(mode === "daily") {
+
+        localStorage.setItem(
+            "wordleDailyDate", getDateKey()
+        );
+
+        localStorage.setItem("wordleDailyDone", "yes");
+
+        const resultText = won ?
+            "🎉 You solved today's Daily Challenge!" :
+            "Today's word was " + answer +
+            ". Better luck tomorrow!";
+
+        localStorage.setItem(
+            "wordleDailyResult", resultText
+        );
+
+        document.getElementById("message").textContent =
+            resultText;
+
+        document.getElementById("retryButton")
+            .classList.add("hidden");
+
+        document.getElementById("nextButton")
+            .classList.add("hidden");
+
+        document.getElementById("playAgainButton")
+            .classList.add("hidden");
+
+    } else {
+
+        document.getElementById("message").textContent =
+            won ?
+            "🎉 AMAZING! YOU GUESSED IT!" :
+            "The correct word was " + answer + ".";
+
+        document.getElementById("nextButton").textContent =
+            level === campaignWords.length - 1 ?
+            "FINISH GAME 🏆" : "NEXT QUESTION →";
+    }
+
+    if(won) celebrate();
+}
+
+// NEXT QUESTION
+
+function nextLevel() {
+
+    if(mode !== "campaign") return;
+
+    if(!roundRecorded) {
+        recordResult(false);
+    }
+
+    if(level < campaignWords.length - 1) {
+
+        level++;
+
+        saveCampaignSession();
+
+        startRound();
+
+    } else {
+        finishCampaign();
+    }
+}
+
+// RETRY CURRENT WORD
+
+function retryLevel() {
+
+    if(mode === "daily") return;
+
+    startRound();
+}
+
+// FINISH CAMPAIGN
+
+function finishCampaign() {
+
+    localStorage.removeItem(SESSION_KEY);
+
+    showPage("finishPage");
+
+    document.getElementById("finalScore").textContent =
+        "Your Score: " + score;
+
+    document.getElementById("finalMessage").textContent =
+        "You completed all six questions! Keep improving your vocabulary.";
+
+    celebrate();
+}
+
+// PLAY AGAIN
+
+function playAgain() {
+
+    localStorage.removeItem(SESSION_KEY);
+
+    startCampaign();
+}
+
+// SHARE SCORE
+
+function shareScore() {
+
+    let text = "I am playing Wordle! My score is " +
+        score + ". Can you beat my score?";
+
+    if(navigator.share) {
+
+        navigator.share({
+            title: "Wordle Game",
+            text: text
+        }).catch(function(){});
+
+    } else if(navigator.clipboard) {
+
+        navigator.clipboard.writeText(text)
+        .then(function() {
+            alert("Score copied! You can share it with your friends.");
+        })
+        .catch(function() {
+            alert(text);
+        });
+
+    } else {
+        alert(text);
+    }
+}
+
+// CELEBRATION
+
+function celebrate() {
+
+    const container =
+        document.getElementById("celebration");
+
+    container.innerHTML = "";
+
+    for(let i = 0; i < 45; i++) {
+
+        const piece = document.createElement("div");
+
+        piece.className = "confetti";
+        piece.style.left = Math.random() * 100 + "%";
+
+        piece.style.background =
+            ["#e8cf7d", "#39845b", "#ffffff", "#b99a38"]
+            [Math.floor(Math.random() * 4)];
+
+        piece.style.animationDelay =
+            Math.random() * 1.5 + "s";
+
+        container.appendChild(piece);
+    }
+
+    setTimeout(function() {
+        container.innerHTML = "";
+    }, 4000);
+}
+
+// INITIALIZE
+
+loadUsedWords();
+updateStats();
+</script>
+
+</body>
+</html>
